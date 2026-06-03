@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { signSession, getSessionCookieHeader } from "@/lib/auth";
 
 export async function POST(request: Request) {
   let body: { username?: string; password?: string };
@@ -39,6 +40,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Username atau password salah" }, { status: 401 });
   }
 
+  const token = signSession({ userId: user.id, username: user.username });
+
   const { password: _, ...userWithoutPassword } = user;
-  return NextResponse.json({ user: userWithoutPassword });
+  const response = NextResponse.json({ user: userWithoutPassword });
+  response.headers.set("Set-Cookie", getSessionCookieHeader(token));
+  return response;
 }

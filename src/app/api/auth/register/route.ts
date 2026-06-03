@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { signSession, getSessionCookieHeader } from "@/lib/auth";
 
 export async function POST(request: Request) {
   let body: { name?: string; username?: string; password?: string };
@@ -56,5 +57,9 @@ export async function POST(request: Request) {
     },
   });
 
-  return NextResponse.json({ user }, { status: 201 });
+  const token = signSession({ userId: user.id, username: user.username });
+
+  const response = NextResponse.json({ user }, { status: 201 });
+  response.headers.set("Set-Cookie", getSessionCookieHeader(token));
+  return response;
 }

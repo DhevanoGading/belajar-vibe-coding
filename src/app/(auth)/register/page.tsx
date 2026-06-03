@@ -56,7 +56,7 @@ export default function RegisterPage() {
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">Gabung ANSOS</CardTitle>
           <CardDescription>
-            Buat username dan nama panggilanmu
+            Buat username dan nama akunmu
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -70,7 +70,7 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
               <label htmlFor="name" className="text-sm font-medium">
-                Nama Panggilan
+                Nama
               </label>
               <Input
                 id="name"

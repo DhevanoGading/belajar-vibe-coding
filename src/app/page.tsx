@@ -6,23 +6,21 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { Loader2 } from "lucide-react";
 
 export default function HomePage() {
-  const { isAuthenticated, isLoading, checkSession } = useAuthStore();
+  const { isAuthenticated, isLoading } = useAuthStore();
 
   useEffect(() => {
-    checkSession();
-  }, [checkSession]);
+    if (!isLoading) {
+      if (isAuthenticated) {
+        redirect("/home");
+      } else {
+        redirect("/login");
+      }
+    }
+  }, [isAuthenticated, isLoading]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    redirect("/login");
-  }
-
-  redirect("/home");
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="size-8 animate-spin text-muted-foreground" />
+    </div>
+  );
 }

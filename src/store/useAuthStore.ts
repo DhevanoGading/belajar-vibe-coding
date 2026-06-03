@@ -19,18 +19,21 @@ interface RegisterResult {
   errors?: Record<string, string>;
 }
 
+const INACTIVITY_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+
 interface AuthState {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (identifier: string, password: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<boolean>;
   register: (data: RegisterData) => Promise<RegisterResult>;
-  logout: () => void;
+  logout: () => Promise<void>;
   checkSession: () => Promise<void>;
   updateProfile: (data: Partial<AuthUser> & { password?: string }) => Promise<{
     success: boolean;
     errors?: Record<string, string>;
   }>;
+  resetInactivityTimer: () => void;
 }
 
 async function fetchJSON(url: string, options?: RequestInit) {
@@ -39,7 +42,17 @@ async function fetchJSON(url: string, options?: RequestInit) {
   return { ok: res.ok, status: res.status, data };
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+let inactivityTimer: ReturnType<typeof setTimeout> | null = null;
+
+function startInactivityTracker(resetTimer: () => void) {
+  const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+  const handler = () => resetTimer();
+  events.forEach((e) => window.addEventListener(e, handler));
+  handler();
+  return () => events.forEach((e) => window.removeEventListener(e, handler));
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true,
@@ -54,6 +67,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (!ok) return false;
 
     set({ user: data.user, isAuthenticated: true });
+    get().resetInactivityTimer();
     return true;
   },
 
@@ -72,16 +86,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     return { success: true };
   },
 
-  logout: () => {
+  logout: async () => {
+    await fetch("/api/auth/me", { method: "DELETE" });
     set({ user: null, isAuthenticated: false });
   },
 
   checkSession: async () => {
-    const stored = localStorage.getItem("auth_user");
-    if (stored) {
-      set({ user: JSON.parse(stored), isAuthenticated: true, isLoading: false });
+    const { ok, data } = await fetchJSON("/api/auth/me");
+    if (ok && data.user) {
+      set({ user: data.user, isAuthenticated: true, isLoading: false });
     } else {
-      set({ isLoading: false });
+      set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },
 
@@ -99,12 +114,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ user: resData.user });
     return { success: true };
   },
-}));
 
-useAuthStore.subscribe((state) => {
-  if (state.user) {
-    localStorage.setItem("auth_user", JSON.stringify(state.user));
-  } else {
-    localStorage.removeItem("auth_user");
-  }
-});
+  resetInactivityTimer: () => {
+    const { logout } = get();
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(() => {
+      logout();
+    }, INACTIVITY_TIMEOUT);
+  },
+}));
