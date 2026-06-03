@@ -8,7 +8,7 @@ import {
   User,
   LogOut,
   Menu,
-  Settings,
+  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,13 +25,15 @@ import {
 import { useAuthStore } from "@/store/useAuthStore";
 import { ThemeMenuItem } from "@/components/theme-menu-item";
 import { cn } from "@/lib/utils";
+import { PostComposer } from "@/components/posts/PostComposer";
+import { useState } from "react";
 
 const navItems = [
   { href: "/home", label: "Home", icon: Home },
   { href: "/explore", label: "Explore", icon: Compass },
 ];
 
-function NavContent({ pathname, user }: { pathname: string; user: { username: string } | null }) {
+function NavContent({ pathname, user, onPostClick }: { pathname: string; user: { username: string } | null; onPostClick?: () => void }) {
   return (
     <nav className="flex flex-col gap-2">
       {navItems.map((item) => {
@@ -66,6 +68,16 @@ function NavContent({ pathname, user }: { pathname: string; user: { username: st
           Profile
         </Button>
       )}
+      <div className="mt-2 pt-2 border-t">
+        <Button
+          variant="default"
+          className="w-full justify-start gap-3 h-12"
+          onClick={onPostClick}
+        >
+          <Plus className="size-5" />
+          Post
+        </Button>
+      </div>
     </nav>
   );
 }
@@ -73,6 +85,7 @@ function NavContent({ pathname, user }: { pathname: string; user: { username: st
 export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
+  const [showPostComposer, setShowPostComposer] = useState(false);
 
   return (
     <>
@@ -82,7 +95,7 @@ export function Sidebar() {
           <p className="text-xs text-muted-foreground">Anonim Sosial</p>
         </div>
 
-        <NavContent pathname={pathname} user={user} />
+        <NavContent pathname={pathname} user={user} onPostClick={() => setShowPostComposer(true)} />
 
         <div className="mt-auto">
           {user && (
@@ -98,10 +111,6 @@ export function Sidebar() {
                 </div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuItem render={<Link href={`/profile/${user.username}`} />} className="gap-2">
-                  <User className="size-4" />
-                  Profile
-                </DropdownMenuItem>
                 <ThemeMenuItem />
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="text-destructive">
@@ -125,10 +134,12 @@ export function Sidebar() {
           </SheetTrigger>
           <SheetContent side="left" className="w-64 p-4">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
-            <NavContent pathname={pathname} user={user} />
+        <NavContent pathname={pathname} user={user} onPostClick={() => setShowPostComposer(true)} />
           </SheetContent>
         </Sheet>
       </header>
+
+      <PostComposer open={showPostComposer} onOpenChange={setShowPostComposer} />
     </>
   );
 }
